@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lakebase Weather</title>
+  <style>
+    :root { --bg:#f5f7fb; --card:#fff; --border:#e5e7eb; --text:#111827; --muted:#6b7280; --accent:#2563eb; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,"Segoe UI",sans-serif; }
+    main { max-width:900px; margin:48px auto; padding:0 20px 48px; }
+    h1 { margin:0 0 8px; }
+    p { color:var(--muted); line-height:1.5; }
+    .nav { display:flex; gap:16px; margin-bottom:28px; }
+    .nav a { color:var(--accent); text-decoration:none; font-weight:600; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:24px; margin-top:20px; }
+    label { display:block; font-weight:600; margin-bottom:8px; }
+    textarea,input { width:100%; padding:11px 12px; border:1px solid var(--border); border-radius:8px; font:inherit; }
+    textarea { min-height:90px; resize:vertical; }
+    button { margin-top:14px; padding:10px 16px; border:0; border-radius:8px; background:var(--accent); color:white; font-weight:700; cursor:pointer; }
+    #status { margin-top:14px; color:var(--muted); white-space:pre-wrap; }
+  </style>
+</head>
+<body>
+<main>
+  <div class="nav"><a href="/">Sync</a><a href="/search">Semantic Search</a></div>
+  <h1>Lakebase Weather</h1>
+  <p>Harvest NWS alerts and forecast discussions into Lakebase.</p>
+  <div class="card">
+    <form id="sync-form">
+      <label for="locations">Locations</label>
+      <textarea id="locations" placeholder="Chicago, IL&#10;Austin, TX&#10;39.7392,-104.9903" required></textarea>
+      <label for="limit" style="margin-top:16px">Maximum documents</label>
+      <input id="limit" type="number" value="50" min="1" max="200">
+      <button type="submit">Sync Weather</button>
+    </form>
+    <div id="status"></div>
+  </div>
+</main>
+<script>
+const form = document.getElementById('sync-form');
+const status = document.getElementById('status');
+form.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const locations = document.getElementById('locations').value.split('\n').map(x => x.trim()).filter(Boolean);
+  status.textContent = 'Syncing...';
+  try {
+    const response = await fetch('/weather/sync', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({locations, limit:Number(document.getElementById('limit').value)})
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || response.statusText);
+    status.textContent = `Synced ${data.synced} documents.\n${JSON.stringify(data.locations, null, 2)}`;
+  } catch (error) { status.textContent = `Error: ${error.message}`; }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+Flask>=3.0,<4
+requests>=2.31,<3
+psycopg2-binary>=2.9,<3
+sentence-transformers>=3.0,<6
+databricks-sdk>=0.40,<1

@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Weather Semantic Search</title>
+  <style>
+    :root { --bg:#f5f7fb; --card:#fff; --border:#e5e7eb; --text:#111827; --muted:#6b7280; --accent:#2563eb; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,"Segoe UI",sans-serif; }
+    main { max-width:900px; margin:48px auto; padding:0 20px 48px; }
+    h1 { margin:0 0 8px; }
+    p { color:var(--muted); line-height:1.5; }
+    .nav { display:flex; gap:16px; margin-bottom:28px; }
+    .nav a { color:var(--accent); text-decoration:none; font-weight:600; }
+    .card,.result { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:22px; margin-top:18px; }
+    label { display:block; font-weight:600; margin-bottom:8px; }
+    textarea,input { width:100%; padding:11px 12px; border:1px solid var(--border); border-radius:8px; font:inherit; }
+    textarea { min-height:100px; resize:vertical; }
+    button { margin-top:14px; padding:10px 16px; border:0; border-radius:8px; background:var(--accent); color:white; font-weight:700; cursor:pointer; }
+    .meta { color:var(--muted); font-size:13px; margin-bottom:10px; }
+    .score { font-weight:700; color:var(--accent); }
+    .chunk { line-height:1.65; white-space:pre-wrap; }
+    #status { margin-top:14px; color:var(--muted); }
+  </style>
+</head>
+<body>
+<main>
+  <div class="nav"><a href="/">Sync</a><a href="/search">Semantic Search</a></div>
+  <h1>Weather Semantic Search</h1>
+  <p>Search the embedded NWS weather documents stored in Lakebase.</p>
+  <div class="card">
+    <form id="search-form">
+      <label for="query">Query</label>
+      <textarea id="query" placeholder="flash flood risk this weekend" required></textarea>
+      <label for="top-k" style="margin-top:16px">Top K</label>
+      <input id="top-k" type="number" min="1" max="20" value="5">
+      <button type="submit">Search</button>
+    </form>
+    <div id="status"></div>
+  </div>
+  <div id="results"></div>
+</main>
+<script>
+const form = document.getElementById('search-form');
+const status = document.getElementById('status');
+const results = document.getElementById('results');
+form.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  status.textContent = 'Searching...';
+  results.innerHTML = '';
+  try {
+    const response = await fetch('/weather/search', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({query:document.getElementById('query').value, top_k:Number(document.getElementById('top-k').value)})
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || response.statusText);
+    status.textContent = data.length ? `${data.length} matches` : 'No embedded weather documents found.';
+    for (const item of data) {
+      const card = document.createElement('div'); card.className='result';
+      const meta = document.createElement('div'); meta.className='meta';
+      meta.textContent = `${item.location} · ${item.source_type} · ${item.headline || 'Weather'} · `;
+      const score = document.createElement('span'); score.className='score'; score.textContent = `${(item.similarity * 100).toFixed(1)}% similarity`;
+      meta.appendChild(score); card.appendChild(meta);
+      const chunk = document.createElement('div'); chunk.className='chunk'; chunk.textContent = item.chunk_text || '';
+      card.appendChild(chunk); results.appendChild(card);
+    }
+  } catch (error) { status.textContent = `Error: ${error.message}`; }
+});
+</script>
+</body>
+</html>
