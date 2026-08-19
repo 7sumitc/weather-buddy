@@ -111,7 +111,7 @@ class WeatherClient:
 
         alerts = self._get(
             "/alerts/active",
-            params={"point": f"{meta['latitude']},{meta['longitude']}", "limit": limit},
+            params={"point": f"{meta['latitude']},{meta['longitude']}"},
         )
         for feature in alerts.get("features", []):
             if len(docs) >= limit:
